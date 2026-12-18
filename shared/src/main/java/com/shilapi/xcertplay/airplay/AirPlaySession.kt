@@ -346,6 +346,8 @@ class AirPlaySession(
     }
 
     /** [contacts] carry Android pointer ids; an empty list releases every finger. */
+    @Volatile private var lastTouchLogKey = ""
+
     fun sendTouch(contacts: List<AirPlayContact>): Boolean {
         val scaled = touchSlots.assign(contacts).map {
             it.copy(x = it.x * config.main.widthPixels, y = it.y * config.main.heightPixels)
@@ -354,6 +356,14 @@ class AirPlaySession(
         val sendStartNs = System.nanoTime()
         val sent = sendHidReport(AirPlayHid.TOUCH_HID_UID, report)
         if (sent) com.shilapi.xcertplay.media.TouchLatencyProbe.onTouchSent(sendStartNs, System.nanoTime() - sendStartNs)
+        val touchKey = "${scaled.size}/${scaled.firstOrNull()?.down}"
+        if (sent && touchKey != lastTouchLogKey) {
+            // Wamda: every press and release (not each move), so a slow response can be matched to later frames.
+            lastTouchLogKey = touchKey
+            val first = scaled.firstOrNull()
+            Log.i(TAG, "touch sent n=${scaled.size} x=${first?.x?.toInt()} y=${first?.y?.toInt()} down=${first?.down} " +
+                "sendMs=${(System.nanoTime() - sendStartNs) / 1_000_000}")
+        }
         if (sent && firstTouchSendLogged.compareAndSet(false, true)) {
             val first = scaled.firstOrNull()
             Log.i(

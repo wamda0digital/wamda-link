@@ -1657,6 +1657,12 @@ open class CarPlayHostActivity : ComponentActivity() {
                 }
             }
         }
+        // Wamda: a virtual dashboard stream nobody shows still costs Wi-Fi airtime and iPhone encoder time,
+        // so only offer it when the centre-screen map card will actually show it.
+        if (!AirPlayPersistence.loadCenterMapOverlay(this)) {
+            appendLog("Cluster map: no dashboard screen and centre map card off; not offering stream 111")
+            return null
+        }
         // Fallback for head units without physical cluster projection (e.g. DiLink 3.0/3.5 without digital cluster):
         // Provide standard virtual cluster stream (1280x720, 16:9 aspect) for CenterMapOverlay and MapEmbedService.
         MapMirrors.streamAspect = MapMirrors.VIRTUAL_STREAM_ASPECT

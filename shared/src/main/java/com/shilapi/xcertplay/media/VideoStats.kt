@@ -22,7 +22,23 @@ internal class VideoStats(
     private var late = 0
     private var pacingDelayNanos = 0L
 
-    @Synchronized fun onReceived(size: Int) {
+    // Wamda network lateness: how much later than the fastest recent frame each frame arrived, judged by the
+    // iPhone's own frame time. A still screen sends no frames and so adds nothing here, unlike maxGap.
+    private var baseResidualNs = Long.MAX_VALUE
+    private var windowMinResidualNs = Long.MAX_VALUE
+    private val latenessMs = IntArray(1024)
+    private var latenessSamples = 0
+    private var stalls = 0
+
+    @Synchronized fun onReceived(size: Int, senderNanos: Long = 0L, arrivalNanos: Long = 0L) {
+        if (senderNanos > 0 && arrivalNanos > 0) {
+            val residual = arrivalNanos - senderNanos
+            windowMinResidualNs = minOf(windowMinResidualNs, residual)
+            baseResidualNs = minOf(baseResidualNs, residual)
+            val lateMs = ((residual - baseResidualNs) / 1_000_000).coerceIn(0L, 60_000L).toInt()
+            if (latenessSamples < latenessMs.size) latenessMs[latenessSamples++] = lateMs
+            if (lateMs >= STALL_MS) stalls++
+        }
         val now = nanoTime()
         val gap = now - lastArrivalNs
         if (lastArrivalNs != 0L && gap < IDLE_GAP_NS) maxArrivalGapNs = maxOf(maxArrivalGapNs, gap)
@@ -61,6 +77,13 @@ internal class VideoStats(
         return " decode p50=%dms p90=%dms late=%d".format(percentileMs(50), percentileMs(90), late) + delay
     }
 
+    private fun latenessSummary(): String {
+        if (latenessSamples == 0) return ""
+        val sorted = latenessMs.copyOf(latenessSamples).also { it.sort() }
+        fun p(q: Int) = sorted[(latenessSamples - 1) * q / 100]
+        return " netLate p50=%dms p90=%dms max=%dms stalls=%d".format(p(50), p(90), sorted[latenessSamples - 1], stalls)
+    }
+
     @Synchronized fun logIfDue(): String? {
         val now = nanoTime()
         val elapsedNs = now - windowStartNs
@@ -73,19 +96,24 @@ internal class VideoStats(
             received / seconds, rendered / seconds, maxArrivalGapNs / 1_000_000,
             (bytes * 8 / 1000 / seconds).toLong(), recoveries,
             touchAvgMs, maxTouchLatencyNs / 1_000_000, touchSamples, TouchLatencyProbe.maxSendNs / 1_000_000,
-        ) + decodeSummary()
+        ) + decodeSummary() + latenessSummary()
         TouchLatencyProbe.maxSendNs = 0
         Log.i(TAG, line)
         windowStartNs = now
         received = 0; rendered = 0; recoveries = 0; bytes = 0; maxArrivalGapNs = 0
         touchSamples = 0; touchLatencySumNs = 0; maxTouchLatencyNs = 0
         decodeSamples = 0; late = 0
+        latenessSamples = 0; stalls = 0
+        // The base follows the last window's fastest frame, so clock drift between the phones cannot build up.
+        if (windowMinResidualNs != Long.MAX_VALUE) baseResidualNs = windowMinResidualNs
+        windowMinResidualNs = Long.MAX_VALUE
         return line
     }
 
     private companion object {
         const val TAG = "DiPlay-VideoStats"
         const val WINDOW_NS = 5_000_000_000L
+        const val STALL_MS = 150 // a frame this late is a visible hitch at 60 fps
         const val IDLE_GAP_NS = 2_000_000_000L // longer gaps are a static screen, not lag
     }
 }

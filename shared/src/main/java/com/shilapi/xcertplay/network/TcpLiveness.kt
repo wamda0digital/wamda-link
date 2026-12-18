@@ -28,7 +28,7 @@ internal object TcpLiveness {
                 // detaching or finalizing that wrapper closes or clears it, so tune the descriptor unwrapped.
                 tune(socket.javaClass.getMethod("getFileDescriptor\$").invoke(socket) as FileDescriptor)
             }
-            diagnostic("TCP peer health enabled idle=10s interval=3s count=3 deadline=20000ms; no video-idle timeout")
+            diagnostic("TCP peer health enabled idle=4s interval=1s count=4 deadline=8000ms; no video-idle timeout")
         } catch (failure: Exception) {
             diagnostic("TCP peer health tuning unavailable: ${failure.javaClass.simpleName}")
         }
@@ -36,9 +36,10 @@ internal object TcpLiveness {
 
     @RequiresApi(26)
     private fun tune(fd: FileDescriptor) {
-        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPIDLE, 10)
-        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPINTVL, 3)
-        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPCNT, 3)
-        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, OsConstants.TCP_USER_TIMEOUT, 20_000)
+        // Wamda: a dead link froze the screen ~20 s before; now ~8 s. Wi-Fi stalls seen so far stay under 2 s.
+        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPIDLE, 4)
+        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPINTVL, 1)
+        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPCNT, 4)
+        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, OsConstants.TCP_USER_TIMEOUT, 8_000)
     }
 }
