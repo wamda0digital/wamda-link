@@ -928,6 +928,28 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         tag = APPEARANCE_BUTTON_TAG
     }
 
+    /** Android Auto lives in the :androidauto module of the phone-side app only. */
+    private val androidAutoLaunch: Intent
+        get() = Intent().setClassName(this, ANDROID_AUTO_ACTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private fun androidAutoAvailable(): Boolean =
+        runCatching { packageManager.resolveActivity(androidAutoLaunch, 0) != null }.getOrDefault(false)
+
+    /**
+     * CarPlay and Android Auto share the car's Wi-Fi Direct radio, so CarPlay stops (and frees
+     * its group) before Android Auto opens. Android Auto runs in its own task; Back returns here.
+     */
+    private fun openAndroidAuto() {
+        CarPlayBackgroundSession.stop {
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                refreshStatus()
+                runCatching { startActivity(androidAutoLaunch) }
+                    .onFailure { toast(getString(R.string.home_android_auto_unavailable)) }
+            }
+        }
+    }
+
     private fun home(content: LinearLayout) {
         homeScene = null
         val compact = isCompactLayout
@@ -1001,6 +1023,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         right.addView(homeButton(getString(R.string.connect_with_usb), false) { connect(false) }, matchButton(height = if (compact) 54 else 68))
         if (!compact) right.addView(label(getString(R.string.plug_your_iphone_into_a_usb_data_port_allow_carplay_when_y), 14, MUTED).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(10), dp(8), dp(24)) })
         else right.addView(space(16))
+        if (androidAutoAvailable()) {
+            right.addView(homeButton(getString(R.string.home_android_auto), false) { openAndroidAuto() }, matchButton(height = if (compact) 54 else 68))
+            right.addView(space(if (compact) 12 else 16))
+        }
         right.addView(homeButton(getString(R.string.settings), false) { page = "settings"; render() }, matchButton(height = if (compact) 54 else 68))
         if (!compact) right.addView(label(getString(R.string.make_diplay_feel_right_for_your_car), 14, MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(24)) })
         else right.addView(space(12))
@@ -1053,6 +1079,11 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 addView(homeButton(getString(R.string.connect_with_usb), false) { connect(false) },
                     LinearLayout.LayoutParams(0, dp(if (compact) 54 else 68), 1f))
                 addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
+                if (androidAutoAvailable()) {
+                    addView(homeButton(getString(R.string.home_android_auto), false) { openAndroidAuto() },
+                        LinearLayout.LayoutParams(0, dp(if (compact) 54 else 68), 1f))
+                    addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
+                }
                 addView(homeButton(getString(R.string.settings), false) { page = "settings"; render() },
                     LinearLayout.LayoutParams(0, dp(if (compact) 54 else 68), 1f))
                 chip?.let {
@@ -7145,6 +7176,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     private val FOCUS_RING get() = palette.focusRing
 
     companion object {
+        private const val ANDROID_AUTO_ACTIVITY = "com.andrerinas.openheadunit.main.MainActivity"
         private fun alignedTextCentreY(
             view: TextView,
             text: CharSequence,

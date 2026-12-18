@@ -17,8 +17,8 @@ android {
         applicationId = "com.wamda.link"
         minSdk = 24
         targetSdk = 37
-        versionCode = 55
-        versionName = "0.3.3"
+        versionCode = 56
+        versionName = "0.4.0"
 
     }
 
@@ -62,6 +62,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(project(":common"))
     implementation(project(":shared"))
+    implementation(project(":androidauto"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.app.projected)
     implementation(libs.androidx.compose.material3)

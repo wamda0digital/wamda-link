@@ -6,6 +6,14 @@ DiPlay is a modified version of [xcertplay by shilapi](https://github.com/shilap
 
 Upstream credits [LIVI](https://github.com/f-io/LIVI) and [Showcase](https://github.com/amineross/showcase) for protocol research. Existing source comments and attribution are preserved.
 
+## Android Auto
+
+The `androidauto/` module is adapted from [DiAuto 0.3.12 by shihabal3amri](https://github.com/shihabal3amri/DiAuto), a fork of [Open Headunit / Headunit Revived](https://github.com/andreknieriem/open-headunit), which builds on Michael Reid's [headunit](https://github.com/mikereidis/headunit). These sources are licensed under AGPL version 3; the text is in `androidauto/LICENSE-AGPL-3.0.txt`, and `androidauto/THIRD_PARTY.md` lists their bundled parts (FFmpeg and libusb under LGPL-2.1-or-later, Material Symbols under Apache-2.0). Because the APK includes this module, the combined app is offered under AGPL-3.0, and its source is published in this repository.
+
+`androidauto/libsu-core/` is [libsu](https://github.com/topjohnwu/libsu) core 6.0.0, Apache-2.0.
+
+Android Auto is a trademark of Google LLC. Wamda Link is not endorsed by Google.
+
 ## Home and settings UI
 
 `common/src/main/java/com/shilapi/xcertplay/DiPlayActivity.kt` adapts the palette, visual arrangement and interface copy of the [DiAuto project](https://github.com/shihabal3amri/DiAuto). DiAuto's source is licensed under AGPL version 3. The UI file is marked AGPL-3.0-only; its license text is included in `docs/licenses/DiAuto-AGPL-3.0.txt`.

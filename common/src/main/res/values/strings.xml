@@ -1072,4 +1072,6 @@
     <string name="car_model_question">Which %1$s model?</string>
     <string name="car_model_choose">Choose car model</string>
     <string name="car_model_other">Other (type it)</string>
+    <string name="home_android_auto" translatable="false">Android Auto</string>
+    <string name="home_android_auto_unavailable">Android Auto could not open. Restart Wamda Link and try again.</string>
 </resources>

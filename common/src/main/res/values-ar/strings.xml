@@ -1018,4 +1018,5 @@
     <string name="car_model_question">أي طراز من %1$s؟</string>
     <string name="car_model_choose">اختر طراز السيارة</string>
     <string name="car_model_other">آخر (اكتبه)</string>
+    <string name="home_android_auto_unavailable">تعذّر فتح Android Auto. أعد تشغيل Wamda Link وحاول مرة أخرى.</string>
 </resources>
