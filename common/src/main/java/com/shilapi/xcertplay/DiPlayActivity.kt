@@ -416,6 +416,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             ?: if (setupError == null && SetupGuide.shouldOpenOnLaunch(SetupGuide.seen(this),
                     DiPlayPreferences.phoneAddress(this) != null)) "setup" else "home"
         render()
+        askCarBrandOnce()
         scheduleAutomaticVehicleValidation()
         handleWirelessRecovery()
         if (consumeBluetoothAutoConnectIntent(intent)) {
@@ -699,7 +700,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             "settings" -> !SettingsLayoutPreferences.isActive(this)
             else -> true
         }
-        val scroll = ScrollView(this).apply { setBackgroundColor(BG); isFillViewport = true; clipToPadding = false }
+        val scroll = ScrollView(this).apply { background = glowBackground(); isFillViewport = true; clipToPadding = false }
         rootScroll = scroll
         val content = column()
         scroll.addView(content)
@@ -1094,7 +1095,8 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     // Only the category scrolls, so the rail keeps showing where the driver is.
     private fun expandedSettingsShell(header: View, categoryScroll: ScrollView): LinearLayout = column().apply {
-        setBackgroundColor(BG)
+        background = glowBackground()
+        categoryScroll.background = null
         setPadding(dp(32), dp(24), dp(32), 0)
         addView(header)
         addView(space(24))
@@ -1115,7 +1117,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun settingsRail(): LinearLayout = column().apply {
-        background = rounded(SURFACE, BORDER)
+        background = glassPanel()
         setPadding(dp(12), dp(12), dp(12), dp(12))
         SettingsCategory.entries.forEach { category ->
             addView(settingsRailDestination(category), matchButton(0, 52).apply {
@@ -1137,12 +1139,17 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             background = android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(RIPPLE),
                 GradientDrawable().apply {
-                    setColor(if (selected) RAIL_SELECTED else Color.TRANSPARENT)
+                    if (selected) {
+                        orientation = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) GradientDrawable.Orientation.RIGHT_LEFT
+                            else GradientDrawable.Orientation.LEFT_RIGHT
+                        colors = intArrayOf(blend(RAIL_SELECTED, RAIL_SELECTED_BORDER, .35f), RAIL_SELECTED)
+                    } else setColor(Color.TRANSPARENT)
                     cornerRadius = dp(12).toFloat()
                     if (selected) setStroke(dp(1), RAIL_SELECTED_BORDER)
                 },
                 null,
             )
+            if (selected) glow(this, RAIL_SELECTED_BORDER, 10)
             setPadding(dp(8), 0, dp(12), 0)
             addView(View(this@DiPlayActivity).apply {
                 background = GradientDrawable().apply {
@@ -3391,6 +3398,16 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun setupCarStep(content: LinearLayout) {
+        val brand = CarBrand.saved(this)
+        if (brand != CarBrand.BYD) setupTitle(content, R.string.setup_car_title, getString(R.string.car_brand_setup_description))
+        val brandCard = card()
+        brandCard.addView(label(getString(R.string.car_brand_question), 22, TEXT, true))
+        brandCard.addView(label(getString(R.string.car_brand_description), 15, MUTED).apply { setPadding(0, dp(8), 0, 0) })
+        brandCard.addView(button(brand?.let { "✓  ${it.label}" } ?: getString(R.string.car_brand_choose), brand == null) {
+            showCarBrandPicker { render() }
+        }, matchButton(14, 60))
+        content.addView(brandCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(SETTINGS_BLOCK_GAP_DP) })
+        if (brand != CarBrand.BYD) return
         val detection = DiLinkGeneration.detect()
         val selected = DiLinkGeneration.confirmed(this) ?: detection.generation
         setupTitle(content, R.string.setup_car_title, when (detection.source) {
@@ -5635,6 +5652,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun carButtonControls(parent: LinearLayout) {
+        val brand = CarBrand.saved(this)
+        parent.addView(button("${getString(R.string.car_brand_title)} · ${brand?.label ?: getString(R.string.car_brand_none)}", true) {
+            showCarBrandPicker { refreshCarButton(); carButtonSaved() }
+        }, matchButton(16, 60))
         val custom = AirPlayPersistence.loadCustomAirPlayIconFile(this)?.let { BitmapFactory.decodeFile(it.absolutePath) }
         val preview = row().apply { gravity = Gravity.CENTER_VERTICAL }
         preview.addView(ImageView(this).apply {
@@ -5670,6 +5691,41 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             }
         }, matchButton(10, 60))
         parent.addView(label(getString(R.string.car_button_description), 14, MUTED).apply { setPadding(0, dp(12), 0, 0) })
+    }
+
+    private fun showCarBrandPicker(onChosen: () -> Unit) {
+        val current = CarBrand.saved(this)
+        val body = column().apply { setPadding(dp(20), dp(8), dp(20), dp(8)) }
+        body.addView(label(getString(R.string.car_brand_description), 15, MUTED).apply { setPadding(0, 0, 0, dp(12)) })
+        var dialog: AlertDialog? = null
+        val perRow = if (resources.configuration.screenWidthDp >= 700) 4 else 2
+        CarBrand.entries.chunked(perRow).forEach { group ->
+            val line = row()
+            group.forEachIndexed { index, brand ->
+                val chosen = brand == current
+                val text = if (brand == CarBrand.OTHER) getString(R.string.car_brand_other) else brand.label
+                line.addView(button("${if (chosen) "✓  " else ""}$text", chosen) {
+                    CarBrand.apply(this, brand)
+                    dialog?.dismiss()
+                    toast(getString(R.string.car_brand_saved, brand.label))
+                    onChosen()
+                }, LinearLayout.LayoutParams(0, dp(56), 1f).apply { topMargin = dp(10); if (index > 0) marginStart = dp(10) })
+            }
+            repeat(perRow - group.size) { line.addView(space(1), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(10) }) }
+            body.addView(line)
+        }
+        dialog = AlertDialog.Builder(this).setTitle(getString(R.string.car_brand_question))
+            .setView(ScrollView(this).apply { addView(body) })
+            .setNegativeButton(getString(R.string.cancel), null).create()
+        dialog.show()
+    }
+
+    private fun askCarBrandOnce() {
+        if (CarBrand.saved(this) != null) return
+        val prefs = getSharedPreferences("wamda_car_brand", MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return
+        prefs.edit().putBoolean("asked", true).apply()
+        window.decorView.post { if (!isFinishing && page == "home") showCarBrandPicker { render() } }
     }
 
     private fun carButtonSaved() {
@@ -6579,7 +6635,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
         parent.addView(button, matchButton(0, 60)); parent.addView(space(12))
     }
-    private fun card() = column().apply { background = rounded(SURFACE, BORDER); setPadding(dp(24), dp(24), dp(24), dp(24)) }
+    private fun card() = column().apply { background = glassPanel(); setPadding(dp(24), dp(24), dp(24), dp(24)) }
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(-1, -2) }
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2) }
     private class SettingsSearchEditText(context: android.content.Context) : EditText(context) {
@@ -6706,8 +6762,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         text = title
         searchIndexSink?.add(title.substringBefore(VALUE_SEPARATOR))
         setOnClickListener { click() }
+        if (primary) glow(this, ACCENT, 12)
         doOnLayout {
             val shape = buttonShape(if (primary) ACCENT else BUTTON, if (primary) ACCENT else BORDER, height)
+            if (primary) shape.apply {
+                orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(blend(ACCENT, Color.WHITE, .18f), ACCENT)
+            }
             background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(RIPPLE), shape, null)
             foreground = focusRing((shape.cornerRadius / resources.displayMetrics.density).roundToInt())
         }
@@ -6802,6 +6863,31 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             setColor(Color.TRANSPARENT); cornerRadius = dp(radiusDp).toFloat(); setStroke(dp(3), FOCUS_RING)
         })
     }
+
+    private val lightTheme get() = palette.systemBarIconsAreDark
+
+    private fun glowBackground() = WamdaGlowBackground(BG, RAIL_SELECTED_BORDER, ACCENT, lightTheme)
+
+    /** A soft coloured halo under a control (Android 9+ tints elevation shadows). */
+    private fun glow(view: View, color: Int, elevationDp: Int) {
+        view.elevation = dp(elevationDp).toFloat()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            view.outlineSpotShadowColor = color
+            view.outlineAmbientShadowColor = color
+        }
+    }
+
+    /** Surface with a faint top light, like the icon's glass tile. */
+    private fun glassPanel() = rounded(SURFACE, BORDER).apply {
+        orientation = GradientDrawable.Orientation.TOP_BOTTOM
+        colors = intArrayOf(if (lightTheme) SURFACE else blend(SURFACE, RAIL_SELECTED_BORDER, .10f), SURFACE)
+    }
+
+    private fun blend(from: Int, to: Int, amount: Float): Int = Color.rgb(
+        (Color.red(from) + (Color.red(to) - Color.red(from)) * amount).toInt(),
+        (Color.green(from) + (Color.green(to) - Color.green(from)) * amount).toInt(),
+        (Color.blue(from) + (Color.blue(to) - Color.blue(from)) * amount).toInt(),
+    )
 
     private fun rounded(color: Int, stroke: Int) = GradientDrawable().apply { setColor(color); cornerRadius = layoutCornerRadius() * 1.35f; setStroke(dp(1), stroke) }
     private fun matchButton(top: Int = 0, height: Int = 68) = LinearLayout.LayoutParams(-1, dp(height)).apply { topMargin = dp(top) }

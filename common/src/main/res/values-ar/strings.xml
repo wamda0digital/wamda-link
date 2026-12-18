@@ -1006,4 +1006,12 @@
     <string name="settings_auto_download_updates">تنزيل التحديثات تلقائيًا</string>
     <string name="settings_auto_download_updates_description">عند توفر إصدار جديد، يقوم Wamda Link بتنزيله والتحقق منه عند فتح التطبيق. سيطلب منك Android الضغط على تثبيت.</string>
     <string name="update_ready_home">التحديث %1$s جاهز: اضغط للتثبيت</string>
+    <string name="car_brand_title">ماركة السيارة</string>
+    <string name="car_brand_question">ما سيارتك؟</string>
+    <string name="car_brand_description">يسمّي Wamda Link زر السيارة في CarPlay باسم سيارتك ويضع شعارها.</string>
+    <string name="car_brand_setup_description">اختر ماركة سيارتك. سيظهر اسمها وشعارها على زر السيارة في CarPlay.</string>
+    <string name="car_brand_choose">اختر ماركة السيارة</string>
+    <string name="car_brand_none">غير محددة</string>
+    <string name="car_brand_other">أخرى</string>
+    <string name="car_brand_saved">تم ضبط السيارة على %1$s. سيظهر في CarPlay بعد الاتصال التالي.</string>
 </resources>
