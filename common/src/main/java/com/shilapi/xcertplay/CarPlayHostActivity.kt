@@ -4923,6 +4923,30 @@ open class CarPlayHostActivity : ComponentActivity() {
             "Decoder capability query failed error=${error.javaClass.simpleName}")
     }
 
+    /**
+     * Returns a smaller canvas with the same shape when the first hardware decoder for the session's codec cannot
+     * decode [display] at its frame rate, or null when it can (or when no hardware decoder is known). The picture
+     * is scaled up to fill the screen, which costs far less than software decoding.
+     */
+    private fun fitToHardwareDecoder(display: AirPlayDisplayConfig): AirPlayDisplayConfig? = runCatching {
+        val mime = if (sessionHevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+        val decoder = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { info ->
+            !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
+                (if (Build.VERSION.SDK_INT >= 29) info.isHardwareAccelerated
+                    else !info.name.startsWith("OMX.google.") && !info.name.startsWith("c2.android."))
+        } ?: return@runCatching null
+        val video = decoder.getCapabilitiesForType(mime).videoCapabilities ?: return@runCatching null
+        fun fits(d: AirPlayDisplayConfig) = video.isSizeSupported(d.widthPixels, d.heightPixels) &&
+            video.areSizeAndRateSupported(d.widthPixels, d.heightPixels, d.fps.toDouble())
+        if (fits(display)) return@runCatching null
+        // Same 30 fps fallback the decoder check allows: only shrink when the size itself is the problem.
+        if (video.isSizeSupported(display.widthPixels, display.heightPixels)) return@runCatching null
+        (95 downTo 40 step 5).asSequence()
+            .map { CarPlayDisplayScale.applyPercent(display, it) }
+            .map { it.copy(widthPixels = it.widthPixels / 16 * 16, heightPixels = it.heightPixels / 8 * 8) }
+            .firstOrNull { video.isSizeSupported(it.widthPixels, it.heightPixels) }
+    }.getOrNull()
+
     private fun createAirPlayConfig(size: DisplaySize): AirPlayConfig {
         // The home settings page can change the name while this host stays alive.
         if (!menuOpen) oemLabel = AirPlayPersistence.loadOemLabel(this)
@@ -4992,6 +5016,12 @@ open class CarPlayHostActivity : ComponentActivity() {
                         else R.string.this_head_unit_cannot_use_the_smaller_size_at_this_resolut),
                     android.widget.Toast.LENGTH_LONG).show()
             }
+        }
+        // Wamda: never let a canvas the hardware decoder cannot take push video onto the slow software decoder.
+        fitToHardwareDecoder(scaledDisplay)?.let { fitted ->
+            appendLog("Canvas ${scaledDisplay.widthPixels}x${scaledDisplay.heightPixels} exceeds the hardware decoder; " +
+                "requesting ${fitted.widthPixels}x${fitted.heightPixels} and scaling it to the screen")
+            scaledDisplay = fitted
         }
         appendLog("CarPlay size=${CarPlayUiScale.label(uiScalePercent)} canvas=${scaledDisplay.widthPixels}x${scaledDisplay.heightPixels}")
         val nativeMasks = blackCornerRadiusDp == CarPlayBlackCornerOverlay.IPHONE_MASK
