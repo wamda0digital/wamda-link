@@ -749,6 +749,13 @@ object AirPlayPersistence {
      */
     fun applyWamdaDefaultsOnce(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // 0.3.0: hands-free by default. Start with the car, connect when opened, and connect when the
+        // iPhone's Bluetooth comes back, so after the one-time pairing nobody has to tap anything.
+        if (!prefs.getBoolean("wamda_defaults_v030", false)) {
+            prefs.edit().putBoolean(KEY_AUTO_START_ON_BOOT, true).putBoolean("wamda_defaults_v030", true).apply()
+            DiPlayPreferences.saveAutoConnect(context, true)
+            DiPlayPreferences.saveConnectOnPhoneBluetooth(context, true)
+        }
         if (prefs.getBoolean("wamda_defaults_v023", false)) return
         prefs.edit()
             .putInt(KEY_FPS, 60)
