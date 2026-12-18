@@ -712,6 +712,7 @@ class AndroidMediaSink(
         onExit = ::onVideoDecoderExit,
         // Only the main screen goes to the host's SurfaceView; mirrors and the cluster keep their path.
         pacingDelayNanos = if (type == MAIN_SCREEN_TYPE && statsLabel == null) videoPacingDelayMillis * 1_000_000L else 0L,
+        idleKeepAlive = type == MAIN_SCREEN_TYPE && statsLabel == null,
         operatingRate = videoOperatingRate(type, statsLabel, mainVideoFrameRate),
         vendorLowLatency = vendorLowLatencyDecoder,
         dedicatedOutputThread = vendorLowLatencyDecoder,
@@ -913,6 +914,8 @@ private class VideoDecoder(
      * next comes back from its queue or from feeding: a frame is shown as soon as it is decoded.
      */
     dedicatedOutputThread: Boolean = false,
+    /** Wamda: ask the iPhone for a keyframe whenever the screen has been still for [IDLE_KICK_NS]. */
+    private val idleKeepAlive: Boolean = false,
     /**
      * The main screen with smooth video: for H.264, try a low-latency decoder first ([lowLatencyDecoderName]) and
      * ask decoders that list it for [PICTURE_ORDER_PARAMETER], so each frame leaves the decoder as soon as it can.
@@ -967,6 +970,12 @@ private class VideoDecoder(
     private val referenceChain = VideoReferenceChain()
     private val backlogRecovery = VideoBacklogRecovery()
     private var lastKeyFrameRequestNs = 0L
+    // Wamda idle keep-alive: after a still screen, the first frames of the next change arrived up to 1 s late
+    // (test 5). A small keyframe every ~0.8 s keeps the iPhone's encoder, both Wi-Fi radios and this decoder
+    // awake, so the frame that answers a touch travels a warm path.
+    private var lastFrameNs = 0L
+    private var lastIdleKickNs = 0L
+    private var idleKicks = 0
     // The main screen keeps the historical log format; other screens are labelled.
     private val stats = VideoStats(statsLabel ?: if (streamType == MAIN_SCREEN_TYPE) "" else " stream=$streamType")
     // Running totals for the live FPS counter, read from the UI thread.
@@ -1066,6 +1075,7 @@ private class VideoDecoder(
                     when (job) {
                         is VideoJob.Config -> configureDecoder(job)
                         is VideoJob.Frame -> {
+                            lastFrameNs = System.nanoTime()
                             val backlog = queue.backlogAfterCurrent()
                             val overloaded = !referenceChain.needsKeyFrame && backlogRecovery.observe(
                                 System.nanoTime(), job.receivedNs,
@@ -1088,6 +1098,7 @@ private class VideoDecoder(
                     if (outputThread == null) decoder?.let(::drainOutput)
                     stats.logIfDue()?.let(report)
                     if (referenceChain.needsKeyFrame && lastConfig != null && outputSurface != null) requestKeyFrameIfDue()
+                    if (idleKeepAlive) kickIfIdle()
                 } catch (error: Exception) {
                     onJobFailure(job?.javaClass?.simpleName ?: "drain", error)
                 } catch (error: LinkageError) {
@@ -1568,6 +1579,16 @@ private class VideoDecoder(
         requestKeyFrameIfDue()
     }
 
+    private fun kickIfIdle() {
+        if (decoder == null || outputSurface == null || lastFrameNs == 0L) return
+        val now = System.nanoTime()
+        if (now - lastFrameNs < IDLE_KICK_NS || now - lastIdleKickNs < IDLE_KICK_NS) return
+        lastIdleKickNs = now
+        lastKeyFrameRequestNs = now
+        if (++idleKicks == 1 || idleKicks % 100 == 0) Log.i(TAG, "idle keep-alive: keyframe request #$idleKicks")
+        requestKeyFrame()
+    }
+
     private fun requestKeyFrameIfDue() {
         val now = System.nanoTime()
         if (lastKeyFrameRequestNs != 0L && now - lastKeyFrameRequestNs < 1_000_000_000L) return
@@ -1726,6 +1747,7 @@ private class VideoDecoder(
         const val MAX_PACING_AHEAD_NS = 1_000_000_000L
         // Longer input gaps are a still screen, not decoding work.
         const val STILL_GAP_NS = 500_000_000L
+        const val IDLE_KICK_NS = 800_000_000L
         // Consecutive frames this far apart in iPhone time are a pause in its frames: about four frame
         // intervals at 30 fps.
         const val SENDER_PAUSE_NS = 120_000_000L
