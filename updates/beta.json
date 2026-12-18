@@ -1,11 +1,1 @@
-[
-  {
-    "tag_name": "v0.4.1-beta",
-    "name": "Wamda Link 0.4.1 beta (Android Auto)",
-    "draft": false,
-    "assets": [
-      {"name": "WamdaLink-0.4.1.apk", "browser_download_url": "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/beta/v0.4.1/WamdaLink-0.4.1.apk"},
-      {"name": "SHA256SUMS.txt", "browser_download_url": "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/beta/v0.4.1/SHA256SUMS.txt"}
-    ]
-  }
-]
+[]
