@@ -540,6 +540,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         // The background check runs two minutes after opening, usually while CarPlay is in front: what it
         // found shows when DiPlay comes back, not only after the activity is created again.
         availableUpdate = UpdateAvailability.available(this, version())
+        autoDownloadUpdate()
         // Back from the car settings: refresh the car hotspot reminder on the home page.
         if (!initialLaunch && !adbSwitchChangePending && !pausedForAdbSwitchChange &&
             (page == "home" || page == "settings" || page == "connection" || page == "setup")) render()
@@ -1001,7 +1002,8 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         else right.addView(space(12))
         right.addView(label(getString(R.string.home_public_preview, version()), 12, MUTED).apply { letterSpacing = .08f })
         availableUpdate?.let { release ->
-            val message = getString(R.string.update_available_home)
+            val message = if (updateStage == UpdateStage.READY) getString(R.string.update_ready_home, release.tagName)
+                else getString(R.string.update_available_home)
             val tint = { alpha: Int -> (WARNING and 0x00FFFFFF) or (alpha shl 24) }
             val chip = GradientDrawable().apply {
                 setColor(tint(0x26))
@@ -1021,7 +1023,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                     GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(16).toFloat() },
                 )
                 foreground = focusRing(radiusDp = 16)
-                setOnClickListener { openAvailableUpdate(release) }
+                setOnClickListener { if (updateStage == UpdateStage.READY) installUpdate() else openAvailableUpdate(release) }
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
         if (compact && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -2512,6 +2514,12 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             toggle(card, getString(R.string.settings_background_update_checks),
                 getString(R.string.settings_background_update_checks_description),
                 UpdateAvailability.backgroundChecksEnabled(this)) { UpdateAvailability.saveBackgroundChecksEnabled(this, it) }
+            toggle(card, getString(R.string.settings_auto_download_updates),
+                getString(R.string.settings_auto_download_updates_description),
+                UpdateAvailability.autoDownloadEnabled(this)) {
+                UpdateAvailability.saveAutoDownloadEnabled(this, it)
+                if (it) autoDownloadUpdate()
+            }
         }
         section(content, getString(R.string.backup_title)) { card ->
             card.addView(button(getString(R.string.backup_open), false) { openBackup() }, matchButton(0, 60))
@@ -2694,10 +2702,20 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         return UpdateReleaseLookup.latest(version(), userAgent())
     }
 
+    /** Starts the download by itself when the driver turned that on. Installing still takes one tap. */
+    private fun autoDownloadUpdate() {
+        val release = availableUpdate ?: return
+        if (!UpdateAvailability.autoDownloadEnabled(this)) return
+        if (updateStage != UpdateStage.IDLE && updateStage != UpdateStage.FAILED) return
+        if (CarPlayBackgroundSession.hasSession()) return
+        updateRelease = release
+        downloadUpdate()
+    }
+
     private fun openAvailableUpdate(release: UpdateRelease) {
         updateRelease = release
         updateMessage = null
-        updateStage = UpdateStage.AVAILABLE
+        if (updateStage == UpdateStage.IDLE || updateStage == UpdateStage.FAILED) updateStage = UpdateStage.AVAILABLE
         page = "settings"
         settingsCategory = SettingsCategory.ABOUT
         render()
@@ -2824,7 +2842,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
     }
 
-    private fun userAgent() = "DiPlay/${version()}"
+    private fun userAgent() = "WamdaLink/${version()}"
 
     // An opted-in connection prepares the hotspot in the controller instead of stopping at this reminder.
     private fun carHotspotOff(): Boolean =

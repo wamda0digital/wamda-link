@@ -15,6 +15,7 @@ internal object UpdateAvailability {
     private const val LAST_RESULT_MILLIS = "last_result_millis"
     private const val LAST_INSTALL = "last_install"
     private const val LAST_INSTALL_MILLIS = "last_install_millis"
+    private const val AUTO_DOWNLOAD = "auto_download"
 
     internal const val CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
 
@@ -26,6 +27,14 @@ internal object UpdateAvailability {
 
     fun saveBackgroundChecksEnabled(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(BACKGROUND_CHECKS, enabled).apply()
+    }
+
+    /** Off by default. When on, an update found in the background downloads as soon as the app is opened. */
+    fun autoDownloadEnabled(context: Context): Boolean =
+        preferences(context).getBoolean(AUTO_DOWNLOAD, false)
+
+    fun saveAutoDownloadEnabled(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean(AUTO_DOWNLOAD, enabled).apply()
     }
 
     fun available(context: Context, installedVersion: String): UpdateRelease? {
@@ -82,6 +91,7 @@ internal object UpdateAvailability {
         fun age(key: String) = values.getLong(key, 0L).takeIf { it > 0L }
             ?.let { "${(nowMillis - it).coerceAtLeast(0L) / 60_000} min ago" } ?: "never"
         return "Update check: background=${if (backgroundChecksEnabled(context)) "on" else "off"}; " +
+            "autoDownload=${if (autoDownloadEnabled(context)) "on" else "off"}; " +
             "lastSuccess=${age(LAST_ATTEMPT_MILLIS)}; cachedRelease=${values.getString(TAG, null) ?: "none"}; " +
             "lastResult=${values.getString(LAST_RESULT, null) ?: "none"} (${age(LAST_RESULT_MILLIS)}); " +
             "lastInstall=${values.getString(LAST_INSTALL, null) ?: "none"} (${age(LAST_INSTALL_MILLIS)})"

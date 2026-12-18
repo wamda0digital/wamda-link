@@ -1003,4 +1003,7 @@
     <string name="cluster_projection_shape_description">يُبقي وضع نصف الشاشة السرعة وحالة السيارة اللتين تعرضهما اللوحة عادةً بجانب الخريطة؛ أما ملء الشاشة فتغطي الخريطة اللوحة بالكامل. يضبط DiPlay هذا الشكل عند ظهور خريطة CarPlay، وإلا فإنه يلغي الشكل المختار في السيارة. يتطلب ADB عبر الشبكة على وحدة القيادة.</string>
     <string name="settings_cluster_speedometer_album_color">استخدام لون الألبوم لخلفية عداد السرعة</string>
     <string name="settings_cluster_speedometer_album_color_description">يطابق لون إطار الألبوم بانتقالات سلسة مع الحفاظ على التعتيم المحدد.</string>
+    <string name="settings_auto_download_updates">تنزيل التحديثات تلقائيًا</string>
+    <string name="settings_auto_download_updates_description">عند توفر إصدار جديد، يقوم Wamda Link بتنزيله والتحقق منه عند فتح التطبيق. سيطلب منك Android الضغط على تثبيت.</string>
+    <string name="update_ready_home">التحديث %1$s جاهز: اضغط للتثبيت</string>
 </resources>
