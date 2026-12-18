@@ -1,11 +1,11 @@
 [
   {
-    "tag_name": "v0.3.1",
-    "name": "Wamda Link 0.3.1",
+    "tag_name": "v0.3.2",
+    "name": "Wamda Link 0.3.2",
     "draft": false,
     "assets": [
-      {"name": "WamdaLink-0.3.1.apk", "browser_download_url": "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.1/WamdaLink-0.3.1.apk"},
-      {"name": "SHA256SUMS.txt", "browser_download_url": "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.1/SHA256SUMS.txt"}
+      {"name": "WamdaLink-0.3.2.apk", "browser_download_url": "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.2/WamdaLink-0.3.2.apk"},
+      {"name": "SHA256SUMS.txt", "browser_download_url": "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.2/SHA256SUMS.txt"}
     ]
   }
 ]

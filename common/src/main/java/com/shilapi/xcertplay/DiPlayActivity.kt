@@ -5696,20 +5696,47 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     private fun showCarBrandPicker(onChosen: () -> Unit) {
         val current = CarBrand.saved(this)
         val body = column().apply { setPadding(dp(20), dp(8), dp(20), dp(8)) }
-        body.addView(label(getString(R.string.car_brand_description), 15, MUTED).apply { setPadding(0, 0, 0, dp(12)) })
+        body.addView(label(getString(R.string.car_brand_description), 15, MUTED).apply { setPadding(0, 0, 0, dp(8)) })
         var dialog: AlertDialog? = null
-        val perRow = if (resources.configuration.screenWidthDp >= 700) 4 else 2
+        val perRow = when {
+            resources.configuration.screenWidthDp >= 900 -> 6
+            resources.configuration.screenWidthDp >= 600 -> 4
+            else -> 3
+        }
         CarBrand.entries.chunked(perRow).forEach { group ->
             val line = row()
             group.forEachIndexed { index, brand ->
                 val chosen = brand == current
-                val text = if (brand == CarBrand.OTHER) getString(R.string.car_brand_other) else brand.label
-                line.addView(button("${if (chosen) "✓  " else ""}$text", chosen) {
-                    CarBrand.apply(this, brand)
-                    dialog?.dismiss()
-                    toast(getString(R.string.car_brand_saved, brand.label))
-                    onChosen()
-                }, LinearLayout.LayoutParams(0, dp(56), 1f).apply { topMargin = dp(10); if (index > 0) marginStart = dp(10) })
+                val name = if (brand == CarBrand.OTHER) getString(R.string.car_brand_other) else brand.label
+                val cell = column().apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(dp(8), dp(10), dp(8), dp(8))
+                    isClickable = true; isFocusable = true
+                    contentDescription = name
+                    background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(RIPPLE),
+                        rounded(if (chosen) RAIL_SELECTED else BUTTON, if (chosen) RAIL_SELECTED_BORDER else BORDER), null)
+                    if (chosen) glow(this, RAIL_SELECTED_BORDER, 8)
+                    addView(ImageView(this@DiPlayActivity).apply {
+                        val bytes = CarBrand.iconBytes(this@DiPlayActivity, brand)
+                        // 128 px thumbnails: 75 full-size logos would not fit a head unit's memory.
+                        setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                            BitmapFactory.Options().apply { inSampleSize = 4 }))
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.WHITE) }
+                        clipToOutline = true
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }, LinearLayout.LayoutParams(dp(72), dp(72)))
+                    addView(label(name, 14, if (chosen) ACCENT else TEXT, chosen).apply {
+                        gravity = Gravity.CENTER; maxLines = 1; setPadding(0, dp(8), 0, 0)
+                    }, LinearLayout.LayoutParams(-1, -2))
+                    setOnClickListener {
+                        CarBrand.apply(this@DiPlayActivity, brand)
+                        dialog?.dismiss()
+                        toast(getString(R.string.car_brand_saved, brand.label))
+                        onChosen()
+                    }
+                }
+                line.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { topMargin = dp(10); if (index > 0) marginStart = dp(10) })
             }
             repeat(perRow - group.size) { line.addView(space(1), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(10) }) }
             body.addView(line)
@@ -5721,6 +5748,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun askCarBrandOnce() {
+        CarBrand.refreshIconIfStale(this)
         if (CarBrand.saved(this) != null) return
         val prefs = getSharedPreferences("wamda_car_brand", MODE_PRIVATE)
         if (prefs.getBoolean("asked", false)) return

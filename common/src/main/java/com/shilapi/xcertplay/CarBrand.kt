@@ -14,41 +14,42 @@ import java.io.ByteArrayOutputStream
 
 /**
  * The car's brand names the CarPlay "back to car" button and picks its icon.
- * Only logos the user supplied ship as images; every other brand gets a
- * neutral tile with its initials, since car makers' logos are trademarks.
+ * Logos are the makers' trademarks, shown only to identify the user's own car
+ * (from the MIT car-logos-dataset; Geely from the owner's file). "Other" gets
+ * a neutral tile.
  */
 enum class CarBrand(val label: String, val logoRes: Int? = null) {
     GEELY("Geely", R.raw.brand_geely),
-    BYD("BYD"),
-    CHERY("Chery"),
-    CHANGAN("Changan"),
-    HAVAL("Haval"),
-    TANK("Tank"),
-    JETOUR("Jetour"),
-    OMODA("Omoda"),
-    EXEED("Exeed"),
-    LYNK("Lynk & Co"),
-    ZEEKR("Zeekr"),
-    MG("MG"),
-    GAC("GAC"),
-    HONGQI("Hongqi"),
-    TOYOTA("Toyota"),
-    LEXUS("Lexus"),
-    NISSAN("Nissan"),
-    HONDA("Honda"),
-    MAZDA("Mazda"),
-    MITSUBISHI("Mitsubishi"),
-    HYUNDAI("Hyundai"),
-    KIA("Kia"),
-    VOLKSWAGEN("Volkswagen"),
-    SKODA("Skoda"),
-    AUDI("Audi"),
-    MERCEDES("Mercedes-Benz"),
-    BMW("BMW"),
-    FORD("Ford"),
-    CHEVROLET("Chevrolet"),
-    RENAULT("Renault"),
-    PEUGEOT("Peugeot"),
+    BYD("BYD", R.raw.brand_byd),
+    CHERY("Chery", R.raw.brand_chery),
+    JETOUR("Jetour", R.raw.brand_jetour),
+    OMODA("Omoda", R.raw.brand_omoda),
+    EXEED("Exeed", R.raw.brand_exeed),
+    CHANGAN("Changan", R.raw.brand_changan),
+    HAVAL("Haval", R.raw.brand_haval),
+    TANK("Tank", R.raw.brand_tank),
+    LYNK("Lynk & Co", R.raw.brand_lynk),
+    ZEEKR("Zeekr", R.raw.brand_zeekr),
+    MG("MG", R.raw.brand_mg),
+    GAC("GAC", R.raw.brand_gac),
+    HONGQI("Hongqi", R.raw.brand_hongqi),
+    TOYOTA("Toyota", R.raw.brand_toyota),
+    LEXUS("Lexus", R.raw.brand_lexus),
+    NISSAN("Nissan", R.raw.brand_nissan),
+    HONDA("Honda", R.raw.brand_honda),
+    MAZDA("Mazda", R.raw.brand_mazda),
+    MITSUBISHI("Mitsubishi", R.raw.brand_mitsubishi),
+    HYUNDAI("Hyundai", R.raw.brand_hyundai),
+    KIA("Kia", R.raw.brand_kia),
+    VOLKSWAGEN("Volkswagen", R.raw.brand_volkswagen),
+    SKODA("Skoda", R.raw.brand_skoda),
+    AUDI("Audi", R.raw.brand_audi),
+    MERCEDES("Mercedes-Benz", R.raw.brand_mercedes),
+    BMW("BMW", R.raw.brand_bmw),
+    RENAULT("Renault", R.raw.brand_renault),
+    PEUGEOT("Peugeot", R.raw.brand_peugeot),
+    FORD("Ford", R.raw.brand_ford),
+    CHEVROLET("Chevrolet", R.raw.brand_chevrolet),
     OTHER("Car");
 
     val initials: String
@@ -72,7 +73,18 @@ enum class CarBrand(val label: String, val logoRes: Int? = null) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, brand.name).apply()
             AirPlayPersistence.saveOemLabel(context, brand.label)
             AirPlayPersistence.saveCustomAirPlayIcon(context, iconBytes(context, brand))
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("icon_version", ICON_VERSION).apply()
         }
+
+        /** Re-saves the icon when the packaged logos change (0.3.2 replaced initials with real logos). */
+        fun refreshIconIfStale(context: Context) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (prefs.getInt("icon_version", 0) >= ICON_VERSION) return
+            saved(context)?.let { AirPlayPersistence.saveCustomAirPlayIcon(context, iconBytes(context, it)) }
+            prefs.edit().putInt("icon_version", ICON_VERSION).apply()
+        }
+
+        private const val ICON_VERSION = 2
 
         fun iconBytes(context: Context, brand: CarBrand): ByteArray {
             brand.logoRes?.let { res ->
