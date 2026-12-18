@@ -52,11 +52,14 @@
   <p class="sub">An app you install on the <b>car's screen</b>, not on the phone. Free and open source.</p>
 
   <div class="cta">
-    <a class="btn primary" id="apk" href="https://github.com/wamda0digital/wamda-link/tree/main/updates" download>Download APK</a>
+    <a class="btn primary" id="apk" href="https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.3/WamdaLink-0.3.3.apk" download>Download APK · v0.3.3</a>
     <a class="btn ghost" href="https://github.com/wamda0digital/wamda-link/archive/refs/heads/main.zip">Source code (GPL-3.0)</a>
   </div>
   <p class="meta" id="meta">19 MB · Android 7.0 or newer head unit · Looking up the newest version…</p>
-  <div class="cta" id="versions" style="display:none"></div>
+  <div class="cta" id="versions">
+    <a class="btn primary" href="https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.3/WamdaLink-0.3.3.apk" download>Download 0.3.3</a>
+    <a class="btn primary" href="https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/v0.3.2/WamdaLink-0.3.2.apk" download>Download 0.3.2</a>
+  </div>
   <p class="meta">If the car says the install failed, a newer Wamda Link is already installed: uninstall Wamda Link on the car first, then install the version you want.</p>
   <div class="beta-box" id="betabox">
     <a class="btn beta" id="betaapk" href="https://github.com/wamda0digital/wamda-link/tree/main/updates/beta" download>Beta test · Android Auto</a>
@@ -120,7 +123,7 @@
     });
     // Every other version in the feed gets its own button.
     var box = document.getElementById("versions");
-    releases.filter(function (x) { return !x.draft && x !== rel; }).forEach(function (r) {
+    [].forEach(function (r) {
       var f = r.assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
       if (!f) return;
       var a = document.createElement("a");
