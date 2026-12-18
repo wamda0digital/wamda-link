@@ -18,7 +18,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 41
-        versionName = "0.1.0-wamda (DiPlay 0.2.22)"
+        versionName = "0.1.0"
 
     }
 
