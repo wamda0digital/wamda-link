@@ -22,6 +22,8 @@
   .btn { display:inline-block; padding:14px 22px; border-radius:12px; font-weight:700; text-decoration:none; }
   .primary { background:var(--accent); color:#1a1205; box-shadow: 0 0 28px rgba(255,181,71,.35); }
   .ghost { border:1px solid var(--line); color:var(--ink); }
+  .btn.beta { background:transparent; color:var(--accent); border:2px dashed var(--accent); }
+  .beta-box { display:none; margin-top:18px; }
   .meta { color:var(--muted); font-size:13px; margin-top:10px; word-break:break-all; }
   h2 { font-size:22px; margin:48px 0 12px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
@@ -54,6 +56,10 @@
     <a class="btn ghost" href="https://github.com/wamda0digital/wamda-link/archive/refs/heads/main.zip">Source code (GPL-3.0)</a>
   </div>
   <p class="meta" id="meta">19 MB · Android 7.0 or newer head unit · Looking up the newest version…</p>
+  <div class="beta-box" id="betabox">
+    <a class="btn beta" id="betaapk" href="https://github.com/wamda0digital/wamda-link/tree/main/updates/beta" download>Beta test · Android Auto</a>
+    <p class="meta" id="betameta">Test version with Android Auto added. It may have bugs; the button above is the stable version.</p>
+  </div>
 
   <h2>Tuned from real tests in the car</h2>
   <div class="grid">
@@ -113,6 +119,25 @@
   }).catch(function () {
     meta.textContent = "19 MB · Android 7.0 or newer head unit · Couldn't reach GitHub, so the button opens the downloads folder there.";
   });
+})();
+// Beta channel: shown only while updates/beta.json lists a build. Emptying that file ("[]") hides it.
+(function () {
+  var FEED = "https://raw.githubusercontent.com/wamda0digital/wamda-link/main/updates/beta.json";
+  var box = document.getElementById("betabox"), apk = document.getElementById("betaapk"), meta = document.getElementById("betameta");
+  fetch(FEED, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (releases) {
+    var rel = releases.filter(function (x) { return !x.draft; })[0];
+    if (!rel) return;
+    var file = rel.assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+    var sums = rel.assets.filter(function (a) { return a.name === "SHA256SUMS.txt"; })[0];
+    if (!file) return;
+    apk.href = file.browser_download_url;
+    apk.textContent = "Beta test · " + rel.tag_name;
+    meta.textContent = (rel.name || rel.tag_name) + " · may have bugs; the button above is the stable version.";
+    box.style.display = "block";
+    if (sums) fetch(sums.browser_download_url, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/^([0-9a-f]{64})/m); if (m) meta.textContent += " · SHA-256 " + m[1];
+    });
+  }).catch(function () {});
 })();
 </script>
 </body>
