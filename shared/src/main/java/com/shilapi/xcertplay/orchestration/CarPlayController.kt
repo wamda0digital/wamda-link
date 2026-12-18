@@ -282,6 +282,9 @@ class CarPlayController(
 
     @Volatile private var hotspot: WirelessHotspotManager? = null
     @Volatile private var wifiScanPause: WifiScanPause? = null
+    // Wamda: keeps the Wi-Fi chip out of power save for the whole wireless session. Power save makes the
+    // radio doze between beacons, and on the Coolray's MediaTek chip that shows up as 0.5-1.5 s video gaps.
+    @Volatile private var wifiPerformanceLock: android.net.wifi.WifiManager.WifiLock? = null
     @Volatile private var bonjour: CarPlayBonjour? = null
     private val wirelessResourceLock = Any()
     private val wirelessFailureReported = AtomicBoolean(false)
@@ -745,6 +748,8 @@ class CarPlayController(
                         closeBestEffort("wireless stack") { closeWirelessStack(service) }
                         closeBestEffort("Wi-Fi scan pause") { wifiScanPause?.close() }
                         wifiScanPause = null
+                        closeBestEffort("Wi-Fi performance lock") { wifiPerformanceLock?.takeIf { it.isHeld }?.release() }
+                        wifiPerformanceLock = null
                     } else {
                         closeBestEffort("CSM") { csm?.close() }
                         csm = null
@@ -2601,7 +2606,9 @@ class CarPlayController(
     // close() sets [closed] under this lock, so a lease is either taken first and released by
     // close, or never taken.
     private fun pauseWifiScans(backend: WirelessHotspotBackend) = synchronized(wirelessResourceLock) {
-        if (closed || !WifiScanPause.eligible(backend)) return@synchronized
+        if (closed) return@synchronized
+        holdWifiPerformanceLock()
+        if (!WifiScanPause.eligible(backend)) return@synchronized
         // Settings → Connection lets a driver keep the car's automatic joining, e.g. for the phone's hotspot (#755).
         if (!appContext.getSharedPreferences("xcertplay_airplay", android.content.Context.MODE_PRIVATE)
                 .getBoolean("wifi_direct_scan_pause", true)) {
@@ -2609,6 +2616,21 @@ class CarPlayController(
             return@synchronized
         }
         (wifiScanPause ?: WifiScanPause(appContext, ::debugLog).also { wifiScanPause = it }).pause()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun holdWifiPerformanceLock() {
+        if (wifiPerformanceLock?.isHeld == true) return
+        runCatching {
+            val wifi = appContext.getSystemService(android.content.Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+            // LOW_LATENCY exists from Android 10; the car runs Android 9, where HIGH_PERF turns power save off.
+            val mode = if (android.os.Build.VERSION.SDK_INT >= 29) android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                else android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            wifi.createWifiLock(mode, "WamdaLink:carplay").apply { setReferenceCounted(false); acquire() }
+        }.onSuccess {
+            wifiPerformanceLock = it
+            debugLog("Wi-Fi performance lock held=true")
+        }.onFailure { debugLog("Wi-Fi performance lock unavailable: ${it.javaClass.simpleName}") }
     }
 
     private fun selectWirelessBluetoothDevice(adapter: BluetoothAdapter): BluetoothDevice {
