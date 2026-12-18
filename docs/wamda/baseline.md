@@ -79,3 +79,15 @@ Report: `reports/2026-12-18-diplay-0.2.22-report.txt`.
 | 8 | Fixed 2.4 GHz ch 11, then ch 1 | Worse than Auto, sound cuts | **Keep channel Auto.** The car picks ch 4, likely matching its own radio |
 
 **Still open:** a USB cable test, the only way to see the car's ceiling without Wi-Fi.
+
+## Wamda Link 0.1.0, first car test (2026-12-18)
+Report: `reports/2026-12-18-wamda-0.1.0-report.txt`.
+
+| Session | rx (received) fps | shown fps | Worst gap | Notes |
+|---|---|---|---|---|
+| First connect (DiPlay probably still running) | 7–24 | same | 0.6 s | The user saw 16–26 fps on the counter |
+| After closing DiPlay (17:01–17:05) | **avg ~40, peaks 54–59** | = rx | 0.5–1.7 s | On par with or better than DiPlay tuned (34–60) |
+
+- Wi-Fi Direct 2.4 GHz ch 4, Wi-Fi search pause works, SurfaceView with smooth video, smooth-video delay 64–174 ms, few late frames.
+- **Lesson:** never run DiPlay and Wamda at the same time. Both try to own Wi-Fi Direct.
+- **Remaining problem:** Wi-Fi stalls of 0.5–1.7 s, several per minute. This is the target for build 0.2.
