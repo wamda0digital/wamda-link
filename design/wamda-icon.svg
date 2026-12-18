@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A2340"/>
+      <stop offset="1" stop-color="#0D1222"/>
+    </linearGradient>
+    <radialGradient id="violet" cx="860" cy="170" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7B6CF0" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#7B6CF0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amber" cx="150" cy="880" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFA845" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#FFA845" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFD28A"/>
+      <stop offset="0.5" stop-color="#6E7FB8"/>
+      <stop offset="1" stop-color="#C9BEFF"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#EEF1FA"/>
+      <stop offset="1" stop-color="#8E99BC"/>
+    </linearGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E6EAF6"/>
+      <stop offset="1" stop-color="#6F7CA3"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#tile)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#violet)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#amber)"/>
+  <rect x="10" y="10" width="1004" height="1004" rx="224" fill="none" stroke="url(#rim)" stroke-width="12" opacity="0.9"/>
+  <g id="glyph" transform="translate(512 512) scale(1.12) translate(-528 -540)">
+  <!-- car display: flat top, gently curved bottom -->
+  <path d="M262 352 Q262 300 314 300 H710 Q762 300 762 352 V516 Q762 560 718 566 Q512 604 306 566 Q262 560 262 516 Z" fill="url(#silver)"/>
+  <!-- phone, tilted, with dark gap ring so it separates from the display -->
+  <g transform="rotate(-28 640 610)">
+    <rect x="548" y="440" width="196" height="340" rx="44" fill="#0F1528"/>
+    <rect x="566" y="458" width="160" height="304" rx="32" fill="url(#phone)"/>
+    <rect x="618" y="480" width="56" height="12" rx="6" fill="#1A2340"/>
+  </g>
+  <!-- amber spark where phone meets screen -->
+  <radialGradient id="glow" cx="470" cy="462" r="150" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFB547" stop-opacity="0.55"/>
+    <stop offset="1" stop-color="#FFB547" stop-opacity="0"/>
+  </radialGradient>
+  <circle cx="470" cy="462" r="150" fill="url(#glow)"/>
+  <path d="M494 372 L412 486 L466 486 L440 570 L530 446 L476 446 L506 372 Z" fill="#FFB547" stroke="#0F1528" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>
+  </g>
+</svg>
