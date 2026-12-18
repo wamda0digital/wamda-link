@@ -112,6 +112,7 @@ class AirPlaySession(
     private val ntp = NtpClock()
     private var keepAliveSocket: DatagramSocket? = null
     private var keepAliveThread: Thread? = null
+    private var linkWarmer: LinkWarmer? = null
     private val eventWriteLock = Any()
     private val eventThreads = CopyOnWriteArrayList<Thread>()
 
@@ -820,6 +821,13 @@ class AirPlaySession(
     private fun openTiming(peerPort: Int): Int {
         val port = ntp.listen()
         if (peerPort > 0) peerAddress?.let { ntp.start(it, peerPort) }
+        // Wamda: keep the Wi-Fi link awake while the screen is still (see LinkWarmer).
+        if (linkWarmer == null) peerAddress?.let { address ->
+            linkWarmer = runCatching { LinkWarmer(address).also { it.start() } }
+                .onSuccess { debugLog("link warmer started interval=${LinkWarmer.INTERVAL_MS}ms") }
+                .onFailure { debugLog("link warmer unavailable: ${it.javaClass.simpleName}") }
+                .getOrNull()
+        }
         return port
     }
 
@@ -857,6 +865,8 @@ class AirPlaySession(
         videoPlaybackAvailability.setEventReady(false)
         videoPlaybackAvailability.setFeatureEnabled(false)
         ntp.close()
+        linkWarmer?.close()
+        linkWarmer = null
         safeClose(keepAliveSocket)
         keepAliveSocket = null
         keepAliveThread?.interrupt()

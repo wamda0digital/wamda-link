@@ -379,6 +379,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         if (savedInstanceState == null && isLauncherIntent(intent) && CarPlayBackgroundSession.hasSession()) {
             openProjection(); finish(); return
         }
+        AirPlayPersistence.applyWamdaDefaultsOnce(this)
         scheduleBackgroundUpdateChecks()
         availableUpdate = UpdateAvailability.available(this, version())
         enforceInterfaceSize()
@@ -2809,10 +2810,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun startInstaller(file: File, publicUri: Uri?) {
-        val uri = publicUri ?: FileProvider.getUriForFile(this, "$packageName.update-apks", file)
+        // A file:// copy (Download/Wamda Link on Android 9) is for installer apps to find; intents need a content URI.
+        val uri = publicUri?.takeIf { it.scheme == "content" } ?: FileProvider.getUriForFile(this, "$packageName.update-apks", file)
         val view = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Some third-party installers only read the file when the grant also rides on ClipData.
+            clipData = android.content.ClipData.newRawUri("", uri)
         }
         // Ask only when several installers exist. A lone system installer opens directly, as before.
         val installers = packageManager.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY).size

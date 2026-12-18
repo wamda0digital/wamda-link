@@ -743,9 +743,23 @@ object AirPlayPersistence {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SMOOTH_VIDEO, enabled).apply()
     }
 
-    /** MediaTek's legacy low-latency/no-reorder decoder path; opt-in and applied at reconnect. */
+    /**
+     * Wamda 0.2.3: one-time move of installs that kept DiPlay's old choices to the tested Wamda defaults
+     * (60 fps, MediaTek low-latency decoding). Runs once; later changes in Settings are kept.
+     */
+    fun applyWamdaDefaultsOnce(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean("wamda_defaults_v023", false)) return
+        prefs.edit()
+            .putInt(KEY_FPS, 60)
+            .putBoolean(KEY_MTK_DECODER_TUNING, true)
+            .putBoolean("wamda_defaults_v023", true)
+            .apply()
+    }
+
+    /** MediaTek's legacy low-latency/no-reorder decoder path; on by default in Wamda, applied at reconnect. */
     fun loadMtkDecoderTuning(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_MTK_DECODER_TUNING, false)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_MTK_DECODER_TUNING, true)
 
     fun saveMtkDecoderTuning(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()

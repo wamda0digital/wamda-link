@@ -13,7 +13,7 @@ import java.io.IOException
 /** Copies a verified APK where a file manager can reach it, for head units that cannot use the system installer. */
 internal object UpdateApkExport {
     private const val APK_MIME = "application/vnd.android.package-archive"
-    private val DOWNLOADS_DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/DiPlay"
+    private val DOWNLOADS_DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Wamda Link"
 
     /** [path] is shown to the driver. [uri] is set only for a MediaStore copy that file managers can open. */
     class Saved(val path: String, val uri: Uri?)
@@ -25,6 +25,20 @@ internal object UpdateApkExport {
                 return copyToDownloads(context.contentResolver, apk)
             } catch (_: Exception) {
                 // Fall through: some head units ship without a working Downloads provider.
+            }
+        }
+        // Android 9 and older (the Coolray runs 9): put it in the shared Download folder when storage access was
+        // granted, so the driver's own installer app finds it there.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try {
+                @Suppress("DEPRECATION")
+                val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val saved = copyToDirectory(File(downloads, "Wamda Link"), apk)
+                return Saved(saved.absolutePath, Uri.fromFile(saved))
+            } catch (_: Exception) {
+                // Fall through to app storage.
             }
         }
         return try {
