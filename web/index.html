@@ -56,6 +56,8 @@
     <a class="btn ghost" href="https://github.com/wamda0digital/wamda-link/archive/refs/heads/main.zip">Source code (GPL-3.0)</a>
   </div>
   <p class="meta" id="meta">19 MB · Android 7.0 or newer head unit · Looking up the newest version…</p>
+  <div class="cta" id="versions" style="display:none"></div>
+  <p class="meta">If the car says the install failed, a newer Wamda Link is already installed: uninstall Wamda Link on the car first, then install the version you want.</p>
   <div class="beta-box" id="betabox">
     <a class="btn beta" id="betaapk" href="https://github.com/wamda0digital/wamda-link/tree/main/updates/beta" download>Beta test · Android Auto</a>
     <p class="meta" id="betameta">Test version with Android Auto added. It may have bugs; the button above is the stable version.</p>
@@ -115,6 +117,16 @@
     meta.textContent = "19 MB · Android 7.0 or newer head unit · " + rel.tag_name;
     if (sums) fetch(sums.browser_download_url, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
       var m = t.match(/^([0-9a-f]{64})/m); if (m) meta.textContent += " · SHA-256 " + m[1];
+    });
+    // Every other version in the feed gets its own button.
+    var box = document.getElementById("versions");
+    releases.filter(function (x) { return !x.draft && x !== rel; }).forEach(function (r) {
+      var f = r.assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+      if (!f) return;
+      var a = document.createElement("a");
+      a.className = "btn ghost"; a.href = f.browser_download_url; a.setAttribute("download", "");
+      a.textContent = "Download APK · " + r.tag_name;
+      box.appendChild(a); box.style.display = "";
     });
   }).catch(function () {
     meta.textContent = "19 MB · Android 7.0 or newer head unit · Couldn't reach GitHub, so the button opens the downloads folder there.";
