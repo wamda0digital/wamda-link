@@ -17,8 +17,8 @@ android {
         consumerProguardFiles("proguard-project.txt")
         // Library modules do not generate these. The engine reads them for About and reports.
         buildConfigField("String", "APPLICATION_ID", "\"com.wamda.link\"")
-        buildConfigField("String", "VERSION_NAME", "\"0.4.0\"")
-        buildConfigField("int", "VERSION_CODE", "56")
+        buildConfigField("String", "VERSION_NAME", "\"0.4.1\"")
+        buildConfigField("int", "VERSION_CODE", "57")
         buildConfigField("String", "AVAILABLE_LOCALES", "\"${availableLocales().joinToString(",")}\"")
         externalNativeBuild {
             cmake {

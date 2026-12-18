@@ -17,8 +17,8 @@ android {
         applicationId = "com.wamda.link"
         minSdk = 24
         targetSdk = 37
-        versionCode = 56
-        versionName = "0.4.0"
+        versionCode = 57
+        versionName = "0.4.1"
 
     }
 
