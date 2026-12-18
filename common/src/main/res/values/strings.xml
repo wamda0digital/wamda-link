@@ -1068,4 +1068,8 @@
     <string name="car_brand_none">Not set</string>
     <string name="car_brand_other">Other</string>
     <string name="car_brand_saved">Car set to %1$s. CarPlay shows it after the next connection.</string>
+    <string name="car_model_title">Car model</string>
+    <string name="car_model_question">Which %1$s model?</string>
+    <string name="car_model_choose">Choose car model</string>
+    <string name="car_model_other">Other (type it)</string>
 </resources>

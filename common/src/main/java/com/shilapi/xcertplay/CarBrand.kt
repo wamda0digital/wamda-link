@@ -72,6 +72,10 @@ enum class CarBrand(val label: String, val logoRes: Int? = null) {
         fun apply(context: Context, brand: CarBrand) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, brand.name).apply()
             AirPlayPersistence.saveOemLabel(context, brand.label)
+            // Manufacturer follows the brand; a model from another brand no longer fits.
+            if (brand == OTHER) AirPlayPersistence.saveManufacturer(context, "")
+            else AirPlayPersistence.saveManufacturer(context, brand.label)
+            AirPlayPersistence.saveModel(context, "")
             AirPlayPersistence.saveCustomAirPlayIcon(context, iconBytes(context, brand))
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("icon_version", ICON_VERSION).apply()
         }

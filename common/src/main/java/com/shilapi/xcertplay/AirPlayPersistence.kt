@@ -142,8 +142,8 @@ object AirPlayPersistence {
     private const val SAFE_AREA_KEY_PREFIX = "safe_area_"
     private const val CUSTOM_ICON_FILE = "airplay-icon.png"
 
-    const val DEFAULT_MANUFACTURER = "DiPlay"
-    const val DEFAULT_MODEL = "DiPlay"
+    const val DEFAULT_MANUFACTURER = "Wamda Link"
+    const val DEFAULT_MODEL = "Wamda Link"
     const val DEFAULT_OEM_LABEL = "Car"
     const val DEFAULT_MFI_I2C_PATH = "/dev/i2c-1"
 
@@ -755,6 +755,13 @@ object AirPlayPersistence {
             prefs.edit().putBoolean(KEY_AUTO_START_ON_BOOT, true).putBoolean("wamda_defaults_v030", true).apply()
             DiPlayPreferences.saveAutoConnect(context, true)
             DiPlayPreferences.saveConnectOnPhoneBluetooth(context, true)
+        }
+        // 0.3.3: the iPhone lists the car by manufacturer and model; drop DiPlay's old defaults.
+        if (!prefs.getBoolean("wamda_defaults_v033", false)) {
+            val edit = prefs.edit().putBoolean("wamda_defaults_v033", true)
+            if (prefs.getString(KEY_MANUFACTURER, null) == "DiPlay") edit.remove(KEY_MANUFACTURER)
+            if (prefs.getString(KEY_MODEL, null) == "DiPlay") edit.remove(KEY_MODEL)
+            edit.apply()
         }
         if (prefs.getBoolean("wamda_defaults_v023", false)) return
         prefs.edit()

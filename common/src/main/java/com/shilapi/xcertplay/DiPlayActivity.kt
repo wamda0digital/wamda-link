@@ -3406,6 +3406,9 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         brandCard.addView(button(brand?.let { "✓  ${it.label}" } ?: getString(R.string.car_brand_choose), brand == null) {
             showCarBrandPicker { render() }
         }, matchButton(14, 60))
+        if (brand != null) brandCard.addView(button(currentCarModel()?.let { "✓  $it" } ?: getString(R.string.car_model_choose), currentCarModel() == null) {
+            showCarModelPicker(brand) { render() }
+        }, matchButton(10, 60))
         content.addView(brandCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(SETTINGS_BLOCK_GAP_DP) })
         if (brand != CarBrand.BYD) return
         val detection = DiLinkGeneration.detect()
@@ -5656,6 +5659,9 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         parent.addView(button("${getString(R.string.car_brand_title)} · ${brand?.label ?: getString(R.string.car_brand_none)}", true) {
             showCarBrandPicker { refreshCarButton(); carButtonSaved() }
         }, matchButton(16, 60))
+        if (brand != null) parent.addView(button("${getString(R.string.car_model_title)} · ${currentCarModel() ?: getString(R.string.car_brand_none)}", false) {
+            showCarModelPicker(brand) { refreshCarButton(); carButtonSaved() }
+        }, matchButton(10, 60))
         val custom = AirPlayPersistence.loadCustomAirPlayIconFile(this)?.let { BitmapFactory.decodeFile(it.absolutePath) }
         val preview = row().apply { gravity = Gravity.CENTER_VERTICAL }
         preview.addView(ImageView(this).apply {
@@ -5732,8 +5738,8 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                     setOnClickListener {
                         CarBrand.apply(this@DiPlayActivity, brand)
                         dialog?.dismiss()
-                        toast(getString(R.string.car_brand_saved, brand.label))
                         onChosen()
+                        showCarModelPicker(brand) { onChosen() }
                     }
                 }
                 line.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { topMargin = dp(10); if (index > 0) marginStart = dp(10) })
@@ -5747,9 +5753,58 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         dialog.show()
     }
 
+    private fun currentCarModel(): String? =
+        AirPlayPersistence.loadModel(this).takeIf { it != AirPlayPersistence.DEFAULT_MODEL }
+
+    private fun showCarModelPicker(brand: CarBrand, onChosen: () -> Unit) {
+        val models = CarModels.of(brand)
+        fun typeOwn() = textInput(getString(R.string.car_model_title), currentCarModel().orEmpty(), secret = false) {
+            AirPlayPersistence.saveModel(this, it.trim())
+            markReconnectNeeded()
+            onChosen()
+        }
+        if (models.isEmpty()) { typeOwn(); return }
+        val current = currentCarModel()
+        val body = column().apply { setPadding(dp(20), dp(8), dp(20), dp(8)) }
+        var dialog: AlertDialog? = null
+        val perRow = if (resources.configuration.screenWidthDp >= 700) 4 else 2
+        (models + getString(R.string.car_model_other)).chunked(perRow).forEach { group ->
+            val line = row()
+            group.forEachIndexed { index, name ->
+                val chosen = name == current
+                val other = name == getString(R.string.car_model_other) && name !in models
+                line.addView(button("${if (chosen) "✓  " else ""}$name", chosen) {
+                    dialog?.dismiss()
+                    if (other) typeOwn() else {
+                        AirPlayPersistence.saveModel(this, name)
+                        markReconnectNeeded()
+                        toast(getString(R.string.car_brand_saved, "${brand.label} $name"))
+                        onChosen()
+                    }
+                }, LinearLayout.LayoutParams(0, dp(56), 1f).apply { topMargin = dp(10); if (index > 0) marginStart = dp(10) })
+            }
+            repeat(perRow - group.size) { line.addView(space(1), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(10) }) }
+            body.addView(line)
+        }
+        dialog = AlertDialog.Builder(this).setTitle(getString(R.string.car_model_question, brand.label))
+            .setView(ScrollView(this).apply { addView(body) })
+            .setNegativeButton(getString(R.string.setup_skip), null).create()
+        dialog.show()
+    }
+
     private fun askCarBrandOnce() {
         CarBrand.refreshIconIfStale(this)
-        if (CarBrand.saved(this) != null) return
+        CarBrand.saved(this)?.let { brand ->
+            // Brands picked before 0.3.3 never set the manufacturer; ask for the model once.
+            if (brand != CarBrand.OTHER && AirPlayPersistence.loadManufacturer(this) == AirPlayPersistence.DEFAULT_MANUFACTURER)
+                AirPlayPersistence.saveManufacturer(this, brand.label)
+            val prefs = getSharedPreferences("wamda_car_brand", MODE_PRIVATE)
+            if (currentCarModel() == null && !prefs.getBoolean("asked_model", false)) {
+                prefs.edit().putBoolean("asked_model", true).apply()
+                window.decorView.post { if (!isFinishing && page == "home") showCarModelPicker(brand) { render() } }
+            }
+            return
+        }
         val prefs = getSharedPreferences("wamda_car_brand", MODE_PRIVATE)
         if (prefs.getBoolean("asked", false)) return
         prefs.edit().putBoolean("asked", true).apply()

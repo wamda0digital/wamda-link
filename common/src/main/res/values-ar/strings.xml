@@ -1014,4 +1014,8 @@
     <string name="car_brand_none">غير محددة</string>
     <string name="car_brand_other">أخرى</string>
     <string name="car_brand_saved">تم ضبط السيارة على %1$s. سيظهر في CarPlay بعد الاتصال التالي.</string>
+    <string name="car_model_title">طراز السيارة</string>
+    <string name="car_model_question">أي طراز من %1$s؟</string>
+    <string name="car_model_choose">اختر طراز السيارة</string>
+    <string name="car_model_other">آخر (اكتبه)</string>
 </resources>
