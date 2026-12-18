@@ -3,7 +3,7 @@
 Wireless iPhone projection receiver for the **Geely Coolray L (Flyme Auto, head unit IHU624G)**.
 You install it on the car's screen, not on the phone. It is based on [DiPlay](https://github.com/shihabal3amri/DiPlay) 0.2.22 and [xcertplay](https://github.com/shilapi/xcertplay), and licensed GPL-3.0.
 
-**Download:** https://wamdalink.netlify.app
+**Download:** https://wamdalink1.netlify.app
 
 ## What's different from DiPlay
 Its defaults were chosen from measurements in the car ([docs/wamda/baseline.md](docs/wamda/baseline.md)):
