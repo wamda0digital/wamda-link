@@ -1,7 +1,2 @@
-/download/*.apk
-  Content-Type: application/vnd.android.package-archive
-  Content-Disposition: attachment
-/updates/*.apk
-  Content-Type: application/vnd.android.package-archive
-/updates/releases.json
-  Cache-Control: no-cache
+/*
+  X-Content-Type-Options: nosniff
