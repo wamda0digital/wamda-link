@@ -195,6 +195,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     private var setupError: String? = null
     private var status: TextView? = null
     private var homeCardTitle: TextView? = null
+    private var homeScene: WamdaStatusScene? = null
     private var homeConnectionHint: TextView? = null
     private var homeLastProblem: TextView? = null
     private var connectButton: Button? = null
@@ -927,6 +928,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun home(content: LinearLayout) {
+        homeScene = null
         val compact = isCompactLayout
         fun homeButton(title: String, primary: Boolean, click: () -> Unit) = button(title, primary, click)
         val wide = resources.configuration.screenWidthDp >= 850
@@ -1041,17 +1043,39 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 addView(compactRight, LinearLayout.LayoutParams(0, -2, 1f))
             })
         } else if (!compact && wide) {
-            // Both rows share column widths. The USB button starts at the wireless
-            // card's top edge, independently of hero wrapping or font scaling.
-            fun columns(first: View, second: View, stretchSecond: Boolean = false) = row().apply {
-                gravity = Gravity.TOP
-                addView(first, LinearLayout.LayoutParams(0, -2, 1.6f))
-                addView(space(40), LinearLayout.LayoutParams(dp(40), 1))
-                addView(second, LinearLayout.LayoutParams(0, if (stretchSecond) -1 else -2, 1f))
-            }
-            body.addView(columns(left, branding, true))
-            body.addView(space(26))
-            body.addView(columns(card, right))
+            // Wamda home: the live status picture beside one clear message and its actions; secondary
+            // actions sit in a dock below, so the main button is the only bright thing on screen.
+            val scene = WamdaStatusScene(this, appNight).also { homeScene = it }
+            card.background = null
+            card.setPadding(0, 0, 0, 0)
+            homeCardTitle?.setTextColor(MUTED)
+            status?.textSize = 40f
+            val chip = if (availableUpdate != null) right.getChildAt(right.childCount - 1) else null
+            chip?.let(right::removeView)
+            body.addView(row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(scene, LinearLayout.LayoutParams(0, dp(440), 1f))
+                addView(space(48), LinearLayout.LayoutParams(dp(48), 1))
+                addView(card, LinearLayout.LayoutParams(0, -2, 1.1f))
+            })
+            body.addView(space(28))
+            body.addView(row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(homeButton(getString(R.string.connect_with_usb), false) { connect(false) },
+                    LinearLayout.LayoutParams(0, dp(68), 1f))
+                addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
+                addView(homeButton(getString(R.string.settings), false) { page = "settings"; render() },
+                    LinearLayout.LayoutParams(0, dp(68), 1f))
+                chip?.let {
+                    (it.layoutParams as? LinearLayout.LayoutParams)?.topMargin = 0
+                    addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
+                    addView(it, LinearLayout.LayoutParams(0, -2, 1f))
+                }
+                addView(label(getString(R.string.home_public_preview, version()), 13, MUTED).apply {
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    setPadding(dp(24), 0, 0, 0)
+                }, LinearLayout.LayoutParams(-2, -2))
+            })
         } else {
             if (!compact) {
                 body.addView(left)
@@ -5906,6 +5930,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             lastRunning = running
         }
         connectButton?.isEnabled = setupError == null
+        homeScene?.state = when {
+            setupError != null -> WamdaStatusScene.State.PROBLEM
+            CarPlayBackgroundSession.active -> WamdaStatusScene.State.CONNECTED
+            running -> WamdaStatusScene.State.CONNECTING
+            homeLastProblem?.visibility == View.VISIBLE -> WamdaStatusScene.State.PROBLEM
+            else -> WamdaStatusScene.State.READY
+        }
         refreshReconnectBar()
         refreshReadiness()
     }
