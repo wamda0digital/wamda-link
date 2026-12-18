@@ -903,7 +903,7 @@
     <string name="backup_summary">Imported %1$d settings, skipped %2$d.</string>
     <string name="backup_import_invalid">This file is not a Wamda Link settings backup.</string>
     <string name="settings_background_update_checks">Check for updates in the background</string>
-    <string name="settings_background_update_checks_description">Once a day, Wamda Link checks wamdalink.netlify.app for a new version and shows it on the home screen.</string>
+    <string name="settings_background_update_checks_description">Once a day, Wamda Link checks its GitHub page for a new version and shows it on the home screen.</string>
     <string name="settings_auto_download_updates">Download updates automatically</string>
     <string name="settings_auto_download_updates_description">When a new version is found, Wamda Link downloads and checks it as soon as you open the app. Android still asks you to tap Install.</string>
     <string name="update_ready_home">Update %1$s ready: tap to install</string>
