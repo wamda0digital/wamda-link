@@ -15,10 +15,10 @@ package com.shilapi.xcertplay.media
  */
 internal class PacingDelay(
     initialNanos: Long,
-    private val minNanos: Long = 30_000_000L,
+    private val minNanos: Long = 60_000_000L, // Wamda 0.2: floor for Wi-Fi jitter (was 30 ms)
     private val maxNanos: Long = 200_000_000L,
     private val window: Int = 120,
-    private val percentile: Int = 90,
+    private val percentile: Int = 95, // Wamda 0.2: 95% of frames on time (was 90)
     private val refreshEvery: Int = 15,
     private val marginNanos: Long = 20_000_000L,
     private val risePerFrame: Long = 1_000_000L,

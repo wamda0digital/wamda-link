@@ -8,20 +8,20 @@ class PacingDelayTest {
     private val ms = 1_000_000L
 
     @Test fun holdsTheStartingDelayUntilItHasMeasuredFrames() {
-        val delay = PacingDelay(90 * ms)
+        val delay = PacingDelay(90 * ms, minNanos = 30 * ms, percentile = 90)
         repeat(14) { delay.onFrame(150 * ms) }
         assertEquals(90 * ms, delay.nanos)
     }
 
     @Test fun settlesWhereNineInTenFramesAreReadyInTime() {
-        val delay = PacingDelay(90 * ms)
+        val delay = PacingDelay(90 * ms, minNanos = 30 * ms, percentile = 90)
         // Needs spread evenly over 40..99 ms: the 90th percentile is 93 ms, plus the 20 ms margin.
         repeat(1_000) { i -> delay.onFrame((40 + (i * 7) % 60) * ms) }
         assertEquals(113 * ms, delay.nanos)
     }
 
     @Test fun risesQuicklyAndFallsSlowly() {
-        val delay = PacingDelay(90 * ms)
+        val delay = PacingDelay(90 * ms, minNanos = 30 * ms, percentile = 90)
         var previous = delay.nanos
         // A 30 fps map: frames now need 150 ms.
         repeat(120) {
@@ -41,18 +41,18 @@ class PacingDelayTest {
     }
 
     @Test fun aFewSlowFramesDoNotRaiseIt() {
-        val delay = PacingDelay(80 * ms)
+        val delay = PacingDelay(80 * ms, minNanos = 30 * ms, percentile = 90)
         repeat(1_000) { i -> delay.onFrame(if (i % 20 == 0) 400 * ms else 60 * ms) }
         assertEquals(80 * ms, delay.nanos)
     }
 
     @Test fun staysWithinItsBounds() {
-        val high = PacingDelay(90 * ms)
+        val high = PacingDelay(90 * ms, minNanos = 30 * ms, percentile = 90)
         repeat(1_000) { high.onFrame(5_000 * ms) }
         assertEquals(200 * ms, high.nanos)
-        val low = PacingDelay(90 * ms)
+        val low = PacingDelay(90 * ms, minNanos = 30 * ms, percentile = 90)
         repeat(1_000) { low.onFrame(0) }
         assertEquals(30 * ms, low.nanos)
-        assertEquals(200 * ms, PacingDelay(500 * ms).nanos)
+        assertEquals(200 * ms, PacingDelay(500 * ms, minNanos = 30 * ms, percentile = 90).nanos)
     }
 }
