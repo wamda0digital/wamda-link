@@ -1029,7 +1029,42 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 setOnClickListener { if (updateStage == UpdateStage.READY) installUpdate() else openAvailableUpdate(release) }
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
-        if (compact && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (wide && landscape) {
+            // Wamda home: the live status picture beside one clear message and its actions; secondary
+            // actions sit in a dock below, so the main button is the only bright thing on screen.
+            val scene = WamdaStatusScene(this, appNight).also { homeScene = it }
+            card.background = null
+            card.setPadding(0, 0, 0, 0)
+            homeCardTitle?.setTextColor(MUTED)
+            status?.textSize = if (compact) 28f else 40f
+            val chip = if (availableUpdate != null) right.getChildAt(right.childCount - 1) else null
+            chip?.let(right::removeView)
+            body.addView(row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(scene, LinearLayout.LayoutParams(0, dp(if (compact) 250 else 440), 1f))
+                addView(space(32), LinearLayout.LayoutParams(dp(if (compact) 24 else 48), 1))
+                addView(card, LinearLayout.LayoutParams(0, -2, 1.1f))
+            })
+            body.addView(space(if (compact) 16 else 28))
+            body.addView(row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(homeButton(getString(R.string.connect_with_usb), false) { connect(false) },
+                    LinearLayout.LayoutParams(0, dp(if (compact) 54 else 68), 1f))
+                addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
+                addView(homeButton(getString(R.string.settings), false) { page = "settings"; render() },
+                    LinearLayout.LayoutParams(0, dp(if (compact) 54 else 68), 1f))
+                chip?.let {
+                    (it.layoutParams as? LinearLayout.LayoutParams)?.topMargin = 0
+                    addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
+                    addView(it, LinearLayout.LayoutParams(0, -2, 1f))
+                }
+                addView(label(getString(R.string.home_public_preview, version()), 13, MUTED).apply {
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    setPadding(dp(24), 0, 0, 0)
+                }, LinearLayout.LayoutParams(-2, -2))
+            })
+        } else if (compact && landscape) {
             val compactRight = column().apply {
                 addView(space(8))
                 addView(branding)
@@ -1041,40 +1076,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 addView(card, LinearLayout.LayoutParams(0, -2, 1.6f))
                 addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
                 addView(compactRight, LinearLayout.LayoutParams(0, -2, 1f))
-            })
-        } else if (!compact && wide) {
-            // Wamda home: the live status picture beside one clear message and its actions; secondary
-            // actions sit in a dock below, so the main button is the only bright thing on screen.
-            val scene = WamdaStatusScene(this, appNight).also { homeScene = it }
-            card.background = null
-            card.setPadding(0, 0, 0, 0)
-            homeCardTitle?.setTextColor(MUTED)
-            status?.textSize = 40f
-            val chip = if (availableUpdate != null) right.getChildAt(right.childCount - 1) else null
-            chip?.let(right::removeView)
-            body.addView(row().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(scene, LinearLayout.LayoutParams(0, dp(440), 1f))
-                addView(space(48), LinearLayout.LayoutParams(dp(48), 1))
-                addView(card, LinearLayout.LayoutParams(0, -2, 1.1f))
-            })
-            body.addView(space(28))
-            body.addView(row().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(homeButton(getString(R.string.connect_with_usb), false) { connect(false) },
-                    LinearLayout.LayoutParams(0, dp(68), 1f))
-                addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
-                addView(homeButton(getString(R.string.settings), false) { page = "settings"; render() },
-                    LinearLayout.LayoutParams(0, dp(68), 1f))
-                chip?.let {
-                    (it.layoutParams as? LinearLayout.LayoutParams)?.topMargin = 0
-                    addView(space(16), LinearLayout.LayoutParams(dp(16), 1))
-                    addView(it, LinearLayout.LayoutParams(0, -2, 1f))
-                }
-                addView(label(getString(R.string.home_public_preview, version()), 13, MUTED).apply {
-                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                    setPadding(dp(24), 0, 0, 0)
-                }, LinearLayout.LayoutParams(-2, -2))
             })
         } else {
             if (!compact) {
